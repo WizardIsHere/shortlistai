@@ -13,12 +13,13 @@ const BODY_TYPE_ICON: Record<Car["body_type"], LucideIcon> = {
   MUV: Bus,
 };
 
+// Light tiles tinted by fuel type, readable on white cards.
 const FUEL_TYPE_BG: Record<Car["fuel_type"], string> = {
-  Petrol: "bg-slate-700/40",
-  Diesel: "bg-amber-900/40",
-  EV: "bg-emerald-900/40",
-  Hybrid: "bg-teal-900/40",
-  CNG: "bg-sky-900/40",
+  Petrol: "bg-slate-100 text-slate-800",
+  Diesel: "bg-amber-100 text-amber-900",
+  EV: "bg-emerald-100 text-emerald-900",
+  Hybrid: "bg-teal-100 text-teal-900",
+  CNG: "bg-sky-100 text-sky-900",
 };
 
 export function CarIcon({ car }: { car: Car }) {
@@ -26,8 +27,8 @@ export function CarIcon({ car }: { car: Car }) {
   const bg = FUEL_TYPE_BG[car.fuel_type];
 
   return (
-    <div className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-xl ${bg}`}>
-      <Icon size={28} className="text-white" />
+    <div className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-xl ${bg}`} title={`${car.body_type} · ${car.fuel_type}`}>
+      <Icon size={24} />
     </div>
   );
 }

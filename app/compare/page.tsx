@@ -2,11 +2,12 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Loader2, Trophy } from "lucide-react";
+import { ArrowLeft, Check, Loader2, Trophy } from "lucide-react";
 import { cars, type Car } from "@/lib/cars";
 import { loadSession, clearSession, type ShortlistSession } from "@/lib/session";
 import type { CompareResult } from "@/lib/gemini";
 import type { TCOResult } from "@/lib/tco";
+import { AppHeader } from "@/components/AppHeader";
 
 type SpecRow = {
   label: string;
@@ -96,13 +97,6 @@ const CATEGORY_LABELS: Record<keyof CompareResult["category_winners"], string> =
   best_for_family: "Best for Family",
 };
 
-const CATEGORY_STYLES: Record<keyof CompareResult["category_winners"], string> = {
-  best_value: "border-violet-500/40 text-violet-300",
-  best_mileage: "border-blue-500/40 text-blue-300",
-  best_safety: "border-green-500/40 text-green-300",
-  best_for_family: "border-amber-500/40 text-amber-300",
-};
-
 function carName(car: Car): string {
   return `${car.make} ${car.model}`;
 }
@@ -173,14 +167,15 @@ function CompareContent() {
 
   if (loaded && (!session || selectedCars.length < 2)) {
     return (
-      <main className="flex flex-1 flex-col items-center justify-center gap-4 bg-[#0A0A0F] text-center px-6">
-        <p className="text-lg text-[#8B8B9E]">Nothing to compare yet.</p>
+      <main className="flex flex-1 flex-col items-center justify-center gap-5 bg-paper px-6 text-center">
+        <p className="display text-4xl text-ink">Nothing to compare yet</p>
+        <p className="max-w-sm text-lg text-muted">Pick two or three cars on your shortlist, then compare them side by side.</p>
         <button
           type="button"
           onClick={() => router.push("/results")}
-          className="rounded-xl bg-[#6C63FF] px-6 py-3 font-semibold text-white hover:brightness-110"
+          className="min-h-12 rounded-full bg-signal px-7 font-bold text-ink shadow-[0_4px_0_0_var(--color-ink)] transition-transform hover:-translate-y-0.5"
         >
-          Back to Shortlist
+          Back to my shortlist
         </button>
       </main>
     );
@@ -195,157 +190,134 @@ function CompareContent() {
     router.push("/");
   }
 
+  const topPick = result
+    ? selectedCars.find((c) => c.id === result.verdict.top_pick_car_id) ?? selectedCars[0]
+    : null;
+
   return (
     <>
-      <header className="sticky top-0 z-10 flex items-center justify-between border-b border-[#2A2A38] bg-[#0A0A0F]/80 px-6 py-4 backdrop-blur">
-        <span className="font-bold text-white">ShortlistAI</span>
-        <button
-          type="button"
-          onClick={handleStartOver}
-          className="text-sm text-[#8B8B9E] hover:text-white"
-        >
-          Start Over
-        </button>
-      </header>
-      <main className="flex flex-1 flex-col bg-[#0A0A0F] px-6 py-12">
-      <div className="mx-auto w-full max-w-5xl space-y-6">
-        <h1 className="text-3xl font-bold text-white">
-          Comparing {selectedCars.length} Cars
-        </h1>
+      <AppHeader onStartOver={handleStartOver} />
 
-        {isLoading && (
-          <div className="flex items-center gap-3 rounded-xl border border-[#2A2A38] bg-[#13131A] p-6 text-[#8B8B9E]">
-            <Loader2 size={20} className="animate-spin text-[#6C63FF]" />
-            Comparing your shortlisted cars...
-          </div>
-        )}
-
-        {!isLoading && result && (
-          <>
-            <div className="rounded-2xl border border-[#6C63FF40] bg-gradient-to-r from-[#6C63FF20] to-[#13131A] p-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-[#6C63FF]">
-                Our Pick for You
-              </p>
-              <p className="mt-2 flex items-center gap-2 text-2xl font-bold text-white">
-                <Trophy size={20} className="text-[#6C63FF]" />
-                {carName(
-                  selectedCars.find((c) => c.id === result.verdict.top_pick_car_id) ??
-                    selectedCars[0]
-                )}
-              </p>
-              <p className="mt-2 text-[#8B8B9E]">{result.verdict.verdict_line}</p>
-            </div>
-
-            <div className="flex flex-wrap gap-3">
-              {(Object.keys(CATEGORY_LABELS) as Array<keyof CompareResult["category_winners"]>).map(
-                (key) => {
-                  const winnerId = result.category_winners[key];
-                  const winner = selectedCars.find((c) => c.id === winnerId);
-                  return (
-                    <div
-                      key={key}
-                      className={`rounded-full border px-4 py-1.5 text-sm ${CATEGORY_STYLES[key]}`}
-                    >
-                      <span className="font-semibold">{CATEGORY_LABELS[key]}:</span>{" "}
-                      {winner ? carName(winner) : "—"}
-                    </div>
-                  );
-                }
-              )}
-            </div>
-          </>
-        )}
-
-        {!isLoading && !result && (
-          <div className="rounded-xl border border-[#2A2A38] bg-[#1C1C26] p-4 text-sm text-[#8B8B9E]">
-            AI comparison is temporarily unavailable — showing spec table only.
-          </div>
-        )}
-
-        <div className="overflow-x-auto rounded-xl border border-[#2A2A38]">
-          <table className="w-full divide-y divide-[#2A2A38] text-sm">
-            <thead>
-              <tr className="bg-[#1C1C26]">
-                <th className="p-4 text-left text-xs font-semibold uppercase tracking-wide text-[#8B8B9E]">
-                  Spec
-                </th>
-                {selectedCars.map((car) => (
-                  <th
-                    key={car.id}
-                    className="p-4 text-left text-xs font-semibold uppercase tracking-wide text-[#8B8B9E]"
-                  >
-                    <span className="block text-sm font-semibold text-white normal-case tracking-normal">
-                      {carName(car)}
-                    </span>
-                    <span className="font-normal normal-case tracking-normal text-[#55556A]">
-                      {car.variant}
-                    </span>
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#2A2A38]">
-              {SPEC_ROWS.map((row, rowIndex) => {
-                const values = selectedCars.map((car) =>
-                  row.getSortValue(car, tcoByCarId.get(car.id))
-                );
-                const best = row.higherIsBetter ? Math.max(...values) : Math.min(...values);
-                const allTied = values.every((v) => v === values[0]);
-
-                return (
-                  <tr
-                    key={row.label}
-                    className={rowIndex % 2 === 0 ? "bg-[#13131A]" : "bg-[#0A0A0F]"}
-                  >
-                    <td className="p-4 text-[#8B8B9E]">{row.label}</td>
-                    {selectedCars.map((car, i) => {
-                      const tco = tcoByCarId.get(car.id);
-                      const isWinner =
-                        row.comparable &&
-                        !allTied &&
-                        values[i] === best &&
-                        Number.isFinite(values[i]);
-                      return (
-                        <td
-                          key={car.id}
-                          className={`p-4 ${
-                            isWinner
-                              ? "bg-green-500/10 font-semibold text-green-400"
-                              : "text-[#F1F1F3]"
-                          }`}
-                        >
-                          {row.getValue(car, tco)}
-                        </td>
-                      );
-                    })}
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-
-        {!isLoading && result && (
-          <div className="rounded-2xl border border-[#2A2A38] bg-[#13131A] p-6">
-            <p className="text-xs font-semibold uppercase tracking-widest text-[#55556A]">
-              AI Tradeoff Analysis
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-[#8B8B9E]">
-              {result.tradeoff_summary}
-            </p>
-          </div>
-        )}
-
-        <div className="pt-2 text-center">
+      {/* Verdict band */}
+      <section className="bg-asphalt text-white">
+        <div className="mx-auto max-w-6xl px-5 py-12 sm:py-16">
           <button
             type="button"
             onClick={() => router.push("/results")}
-            className="rounded-xl border border-[#2A2A38] px-6 py-3 text-sm font-medium text-[#8B8B9E] hover:text-white hover:border-[#55556A]"
+            className="-ml-1 mb-6 flex min-h-10 items-center gap-2 rounded-full px-1 text-sm font-semibold text-fog transition-colors hover:text-white"
           >
-            Back to Shortlist
+            <ArrowLeft size={16} /> Back to my shortlist
           </button>
+          <h1 className="display text-[clamp(1.6rem,4vw,2.75rem)]">
+            {selectedCars.map(carName).join(" vs ")}
+          </h1>
+
+          {isLoading && (
+            <p className="mt-8 flex items-center gap-3 text-lg text-fog" role="status">
+              <Loader2 size={20} className="animate-spin text-signal" />
+              Weighing them up for you...
+            </p>
+          )}
+
+          {!isLoading && result && topPick && (
+            <div className="rise-in mt-8 grid gap-6 lg:grid-cols-[1fr_auto] lg:items-end">
+              <div>
+                <p className="flex items-center gap-2 text-sm font-bold text-signal">
+                  <Trophy size={18} /> Our pick for you
+                </p>
+                <p className="display mt-2 text-[clamp(2rem,5vw,3.25rem)] text-signal">{carName(topPick)}</p>
+                <p className="mt-3 max-w-2xl text-lg leading-relaxed text-fog">{result.verdict.verdict_line}</p>
+              </div>
+              <ul className="flex flex-wrap gap-2 lg:max-w-md lg:justify-end">
+                {(Object.keys(CATEGORY_LABELS) as Array<keyof CompareResult["category_winners"]>).map((key) => {
+                  const winner = selectedCars.find((c) => c.id === result.category_winners[key]);
+                  return (
+                    <li key={key} className="rounded-full border border-asphalt-3 bg-asphalt-2 px-4 py-2 text-sm">
+                      <span className="font-bold text-white">{CATEGORY_LABELS[key]}:</span>{" "}
+                      <span className="text-fog">{winner ? carName(winner) : "—"}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {!isLoading && !result && (
+            <p className="mt-8 rounded-2xl border border-asphalt-3 bg-asphalt-2 px-5 py-4 text-fog">
+              The AI comparison is temporarily unavailable, so here&apos;s the spec table on its own.
+            </p>
+          )}
         </div>
-      </div>
+      </section>
+
+      <main className="flex flex-1 flex-col bg-paper px-5 pb-16 pt-10">
+        <div className="mx-auto w-full max-w-6xl space-y-6">
+          <div className="overflow-x-auto rounded-3xl border border-line bg-card">
+            <table className="w-full min-w-[36rem] text-left text-sm">
+              <thead>
+                <tr className="border-b-2 border-ink">
+                  <th scope="col" className="p-5 text-sm font-bold text-muted">
+                    Spec
+                  </th>
+                  {selectedCars.map((car) => (
+                    <th key={car.id} scope="col" className="p-5 align-bottom">
+                      <span className="block text-lg font-extrabold leading-tight text-ink">{carName(car)}</span>
+                      <span className="text-sm font-normal text-muted">{car.variant}</span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {SPEC_ROWS.map((row) => {
+                  const values = selectedCars.map((car) => row.getSortValue(car, tcoByCarId.get(car.id)));
+                  const best = row.higherIsBetter ? Math.max(...values) : Math.min(...values);
+                  const allTied = values.every((v) => v === values[0]);
+
+                  return (
+                    <tr key={row.label}>
+                      <th scope="row" className="p-5 font-semibold text-muted">
+                        {row.label}
+                      </th>
+                      {selectedCars.map((car, i) => {
+                        const tco = tcoByCarId.get(car.id);
+                        const isWinner = row.comparable && !allTied && values[i] === best && Number.isFinite(values[i]);
+                        return (
+                          <td key={car.id} className={`p-5 text-base ${isWinner ? "bg-signal-soft font-extrabold text-ink" : "text-ink"}`}>
+                            <span className="flex items-center gap-1.5">
+                              {isWinner && <Check size={16} className="text-go" aria-label="Best in this row" />}
+                              {row.getValue(car, tco)}
+                            </span>
+                          </td>
+                        );
+                      })}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="text-sm text-muted">
+            <Check size={14} className="mr-1 inline text-go" aria-hidden="true" />
+            Highlighted cells are the best in their row.
+          </p>
+
+          {!isLoading && result && (
+            <section className="rounded-3xl border border-line bg-card p-6 sm:p-8">
+              <h2 className="display text-2xl text-ink">The tradeoffs, in plain words</h2>
+              <p className="mt-3 max-w-3xl text-lg leading-relaxed text-ink/85">{result.tradeoff_summary}</p>
+            </section>
+          )}
+
+          <div className="pt-2 text-center">
+            <button
+              type="button"
+              onClick={() => router.push("/results")}
+              className="min-h-12 rounded-full border-2 border-line bg-card px-6 text-sm font-bold text-ink transition-colors hover:border-ink"
+            >
+              Back to my shortlist
+            </button>
+          </div>
+        </div>
       </main>
     </>
   );
